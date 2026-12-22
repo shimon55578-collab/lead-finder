@@ -13,13 +13,13 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
     ['a4', 'אולם רחוק', 0, 32.8, 35.12, '', '', '', '', ''],
     ['a5', 'מסעדת הנמל', 1, 32.8, 35, '0527654321', '', '', '', '']] };
   let down = false;
-  await ctx.route('http://app.test/**', r => {
+  await ctx.route('http://localhost:8124/**', r => {
     const u = new URL(r.request().url()).pathname;
     if (u === '/data.json') return down ? r.fulfill({ status: 503, body: '' }) : r.fulfill({ json: data });
     return r.fulfill({ path: path.resolve(__dirname, '../index.html'), contentType: 'text/html' });
   });
   const real = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data.json')));
-  await p.goto('http://app.test/');
+  await p.goto('http://localhost:8124/');
   const used = await p.evaluate(() => Object.values(KINDS).flatMap(k => k[1].map(b => b[1])));
   for (const group of used) assert.ok(real.items.some(i => group.split('|').includes(real.cats[i[2]])), 'no data for ' + group);
   const go = async c => { await p.fill('#city', c); await p.click('#go'); await p.waitForFunction(() => !document.getElementById('go').disabled); };
@@ -28,9 +28,17 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   assert.equal(await p.locator('article img').count(), 0);
   assert.equal(await p.locator('a[href^="javascript"]').count(), 0);
   const hall = p.locator('article', { hasText: 'אולמי הגן' });
+  await hall.getByText('וואטסאפ').click();
+  assert.match(await p.innerText('#msg'), /שם וקישור/); assert.equal(ctx.pages().length, 1);
+  await p.fill('#myName', 'דנה $& כהן'); await p.fill('#myLink', 'https://example.com/me'); await p.locator('#myLink').blur();
   const wa = await hall.getByText('וואטסאפ').getAttribute('href');
   assert.ok(wa.startsWith('https://wa.me/972521234567?text=')); assert.ok(decodeURIComponent(wa).includes('אולמי הגן'));
   assert.ok(decodeURIComponent(wa).includes('שיתוף פעולה'));
+  assert.ok(decodeURIComponent(wa).includes('דנה $& כהן') && decodeURIComponent(wa).includes('https://example.com/me') && !decodeURIComponent(wa).includes('{'));
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8124' });
+  await p.click('#copyReply');
+  assert.match(await p.evaluate(() => navigator.clipboard.readText()), /מזל טוב.*דנה \$& כהן/s);
+  assert.deepEqual(await p.evaluate(() => Object.keys(KINDS).filter(k => MESSAGES[k]?.length !== 2 || MESSAGES[k].some(m => !m.includes('{שם}') || !m.includes('{קישור}')))), []);
   for (const k of await p.locator('#kind option').evaluateAll(o => o.map(x => x.value))) {
     await p.selectOption('#kind', k);
     assert.ok(await p.locator('#biz option').count() >= 3, k);
@@ -39,7 +47,7 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   }
   await p.selectOption('#kind', 'food'); await go('חיפה');
   assert.equal(await p.locator('article').count(), 1);
-  assert.ok(decodeURIComponent(await p.locator('article').getByText('וואטסאפ').getAttribute('href')).includes('לשלוח למסעדת הנמל'));
+  assert.ok(decodeURIComponent(await p.locator('article').getByText('וואטסאפ').getAttribute('href')).includes('היי מסעדת הנמל'));
   await p.selectOption('#kind', 'events'); await go('חיפה');
   assert.equal(await hall.locator('bdi').innerText(), '+972-52-123-4567 / 04-8123456');
   assert.equal(await p.locator('a[href="tel:*2700"]').count(), 1);
@@ -52,7 +60,9 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   assert.ok(csv.startsWith('\uFEFF"שם"')); assert.ok(csv.includes('"\'=<img')); assert.ok(csv.includes('0521234567 / 048123456'));
   await hall.getByText('שמירה').click();
   await hall.locator('select').selectOption('פניתי'); await hall.locator('textarea').fill('לחזור ביום ראשון');
-  await p.reload(); await p.click('#tabSaved');
+  await p.fill('#outreach', 'נוסח שלי {עסק}'); await p.reload();
+  assert.equal(await p.inputValue('#outreach'), 'נוסח שלי {עסק}'); assert.equal(await p.inputValue('#myName'), 'דנה $& כהן');
+  await p.click('#tabSaved');
   assert.equal(await p.locator('article select').inputValue(), 'פניתי');
   assert.equal(await p.locator('article textarea').inputValue(), 'לחזור ביום ראשון');
   if (process.argv[3]) await p.screenshot({ path: process.argv[3], fullPage: true });

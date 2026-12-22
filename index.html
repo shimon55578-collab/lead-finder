@@ -58,8 +58,13 @@ footer{color:var(--mute);font-size:14px;margin-top:28px}footer a{color:inherit}
     <p class="meta">חיפוש פוסטים שבהם אנשים מבקשים המלצה. אם כתבת עיר, היא תיכנס לחיפוש. בפייסבוק צריך להיות מחוברים.</p>
     <div id="demand"></div>
   </section>
-  <details class="card"><summary>נוסח הודעת הוואטסאפ</summary>
-    <label>במקום {עסק} ייכנס שם העסק<textarea id="template" rows="5"></textarea></label>
+  <details class="card" id="messages"><summary>ההודעות שלי</summary>
+    <label>השם שלך<input id="myName" maxlength="60" autocomplete="name"></label>
+    <label>קישור לתיק העבודות<input id="myLink" type="url" dir="ltr" maxlength="200" placeholder="https://www.instagram.com/..."></label>
+    <p class="meta">במקום {שם}, {קישור} ו־{עסק} ייכנסו הפרטים המתאימים. כל שינוי נשמר בטלפון הזה בלבד.</p>
+    <label><span id="outreachLabel"></span><textarea id="outreach" rows="8"></textarea></label>
+    <label>תשובה למי שמחפש צלם<textarea id="reply" rows="7"></textarea></label>
+    <button id="copyReply">העתקת התשובה</button>
   </details>
 </section>
 <p id="msg" role="status" aria-live="polite"></p>
@@ -122,8 +127,25 @@ const KINDS = {
 };
 const STATUSES = ["חדש", "פניתי", "מתעניין", "נסגרה עסקה", "לא רלוונטי"];
 const PARTNER = ["events", "couples", "pregnancy", "family"];
-const PARTNER_TEMPLATE = "שלום, הגעתי אליכם דרך חיפוש עסקים באזור. יש לי עסק לצילום, וחשבתי שאולי יתאים ל{עסק} שיתוף פעולה והפניית לקוחות הדדית. אפשר לשלוח כמה דוגמאות מהעבודות שלי?";
-const TEMPLATE = "שלום, הגעתי אליכם דרך חיפוש עסקים באזור. יש לי עסק לצילום ואשמח לשלוח ל{עסק} כמה דוגמאות מהעבודות שלי. מתאים?";
+// [first message to a business, reply to someone looking for a photographer]
+const MESSAGES = {
+  events: ["היי {עסק}, מדבר {שם}, צלם חתונות ואירועים.\nאשמח להכיר ולבדוק שיתוף פעולה: אני אמליץ עליכם ללקוחות שלי, ואתם עליי ללקוחות שמחפשים צלם.\nאפשר לראות עבודות שלי כאן: {קישור}\nנוח לכם לדבר השבוע?",
+    "היי, מזל טוב! ראיתי שחיפשת צלם לאירוע. אני {שם}, ואשמח לשמוע מה התאריך והמקום ולבדוק אם אני פנוי.\nאפשר לראות עבודות שלי כאן: {קישור}"],
+  couples: ["היי {עסק}, מדבר {שם}, צלם זוגות והצעות נישואין.\nחשבתי על רעיון ללקוחות שלכם: צילומי זוגיות או הצעת נישואין כתוספת לחוויה אצלכם.\nאפשר לראות עבודות שלי כאן: {קישור}\nאשמח לדבר ולראות אם זה מתאים לכם.",
+    "היי, ראיתי שחיפשת צלם לצילומי זוגיות. אני {שם}, ואשמח לשמוע מה הרעיון ולהציע מיקום ושעה עם אור יפה.\nאפשר לראות עבודות שלי כאן: {קישור}"],
+  pregnancy: ["היי {עסק}, מדבר {שם}, צלם היריון וניו־בורן.\nאשמח לבדוק שיתוף פעולה, למשל הטבה על צילומי היריון ללקוחות שלכם.\nאפשר לראות עבודות שלי כאן: {קישור}\nעם מי אפשר לדבר על זה?",
+    "היי, בשעה טובה! ראיתי שחיפשת צילומי היריון או ניו־בורן. אני {שם}, ואשמח לשמוע באיזה שבוע ומה הסגנון שמתאים לכם.\nאפשר לראות עבודות שלי כאן: {קישור}"],
+  family: ["היי {עסק}, מדבר {שם}, צלם ילדים ומשפחות.\nאשמח להציע יום צילום אצלכם, או הטבה על צילומי משפחה להורים. כל צילום של ילדים נעשה רק באישור ההורים ובתיאום איתכם.\nאפשר לראות עבודות שלי כאן: {קישור}\nעם מי אפשר לדבר על זה?",
+    "היי, ראיתי שחיפשת צלם לצילומי משפחה. אני {שם}, ואשמח לשמוע כמה אתם, מה גילאי הילדים ואיפה נוח לכם להצטלם.\nאפשר לראות עבודות שלי כאן: {קישור}"],
+  food: ["היי {עסק}, מדבר {שם}, צלם אוכל ומסעדות.\nאשמח לצלם לכם מנות ואווירה לתפריט, לאינסטגרם ולאתרי המשלוחים.\nאפשר לראות עבודות שלי כאן: {קישור}\nרוצים שאשלח הצעה קצרה?",
+    "היי, ראיתי שחיפשת צלם אוכל. אני {שם}, ואשמח לשמוע כמה מנות יש לצלם ולאן מיועדות התמונות.\nאפשר לראות עבודות שלי כאן: {קישור}"],
+  property: ["היי {עסק}, מדבר {שם}, צלם נדל\"ן ואדריכלות.\nאשמח לצלם לכם נכסים, חללים או פרויקטים, כדי שייראו טוב במודעות ובאתר.\nאפשר לראות עבודות שלי כאן: {קישור}\nיש נכס או פרויקט קרוב שכדאי לצלם?",
+    "היי, ראיתי שחיפשת צלם לנכס. אני {שם}, ואשמח לשמוע איפה הנכס, מה הגודל ומתי צריך את התמונות.\nאפשר לראות עבודות שלי כאן: {קישור}"],
+  business: ["היי {עסק}, מדבר {שם}, צלם תדמית לעסקים.\nאשמח לצלם לכם תמונות תדמית וצוות לאתר, ללינקדאין ולרשתות.\nאפשר לראות עבודות שלי כאן: {קישור}\nרוצים שאשלח הצעה קצרה?",
+    "היי, ראיתי שחיפשת צלם תדמית. אני {שם}, ואשמח לשמוע כמה אנשים מצטלמים ולאן מיועדות התמונות.\nאפשר לראות עבודות שלי כאן: {קישור}"],
+  product: ["היי {עסק}, מדבר {שם}, צלם מוצרים ואופנה.\nאשמח לצלם לכם מוצרים או קולקציה לאתר ולאינסטגרם.\nאפשר לראות עבודות שלי כאן: {קישור}\nרוצים שאשלח הצעה קצרה?",
+    "היי, ראיתי שחיפשת צלם מוצרים. אני {שם}, ואשמח לשמוע כמה פריטים יש ולאן מיועדות התמונות.\nאפשר לראות עבודות שלי כאן: {קישור}"]
+};
 const LIMIT = 300;
 const $ = id => document.getElementById(id);
 
@@ -135,7 +157,8 @@ function store(key, value) {
   catch { say("השמירה בדפדפן נכשלה. ייתכן שהגלישה פרטית או שהאחסון מלא.", true); return false; }
 }
 let saved = load("leads", {});
-let templates = { partner: PARTNER_TEMPLATE, client: TEMPLATE, ...load("templates", {}) };
+let me = load("me", { name: "", link: "" });
+let edits = load("messages", {}); // only the messages the user changed: { "events0": text }
 let results = [], tab = "search", busy = false;
 
 function say(text, isError = false) { $("msg").textContent = text; $("msg").className = isError ? "err" : ""; }
@@ -166,16 +189,32 @@ function safeUrl(raw) {
   } catch { return ""; }
 }
 // item: [id, name, category index, lat, lon, phones, street, city, site, facebook id]
-function toLead([id, name, , , , phone, street, city, site, fb], type, partner) {
+function toLead([id, name, , , , phone, street, city, site, fb], type, kind) {
   const phones = phone ? phone.split(";") : [];
   return {
-    id, name, type, partner, phones,
+    id, name, type, kind, phones,
     address: [street, city].filter(Boolean).join(", "),
     site: safeUrl(site), fb: fb ? "https://www.facebook.com/" + encodeURIComponent(fb) : "",
     status: "חדש", note: ""
   };
 }
 
+function messageText(kind, which) { return edits[kind + which] ?? MESSAGES[kind][which]; }
+function fillMessage(kind, which, business = "") {
+  const values = { "שם": me.name.trim(), "קישור": me.link.trim(), "עסק": business };
+  return messageText(kind, which).replace(/\{(שם|קישור|עסק)\}/g, (_, key) => values[key]);
+}
+// Stops a message from going out with an empty name or link.
+function detailsMissing(kind, which) {
+  const text = messageText(kind, which);
+  const field = text.includes("{שם}") && !me.name.trim() ? "myName" : text.includes("{קישור}") && !me.link.trim() ? "myLink" : "";
+  if (!field) return false;
+  if (tab !== "search") show("search");
+  $("messages").open = true;
+  say("כדי לשלוח הודעה צריך למלא קודם שם וקישור תחת \"ההודעות שלי\".", true);
+  $(field).focus();
+  return true;
+}
 let dataPromise;
 function getData() {
   dataPromise ??= fetch("data.json").then(res => {
@@ -202,7 +241,7 @@ async function search(event) {
   const city = $("city").value.trim();
   if (!city) return say("צריך לכתוב שם של עיר או יישוב.", true);
   const [type, cats] = KINDS[$("kind").value][1][$("biz").value];
-  const partner = isPartner();
+  const kind = $("kind").value;
   busy = $("go").disabled = true;
   results = []; render();
   say("מחפש…");
@@ -211,7 +250,7 @@ async function search(event) {
     if (!place) return say(`לא מצאתי יישוב בשם "${city}". כדאי לבדוק את האיות או לבחור מהרשימה שנפתחת.`, true);
     const [placeName, lat, lon] = place, radius = Number($("radius").value);
     const found = data.items.filter(i => cats.split("|").includes(data.cats[i[2]]))
-      .map(i => ({ ...toLead(i, type, partner), km: distance(lat, lon, i[3], i[4]), near: placeName }))
+      .map(i => ({ ...toLead(i, type, kind), km: distance(lat, lon, i[3], i[4]), near: placeName }))
       .filter(l => l.km <= radius)
       .sort((a, b) => (b.phones.length > 0) - (a.phones.length > 0) || a.km - b.km);
     results = found.slice(0, LIMIT);
@@ -243,7 +282,12 @@ function card(lead) {
   const actions = el("div", { className: "actions" });
   if (lead.phones.length) actions.append(el("a", { className: "btn", href: "tel:" + digits(lead.phones[0]), textContent: "חיוג" }));
   const wa = whatsappNumber(lead.phones);
-  if (wa) actions.append(link("וואטסאפ", `https://wa.me/${wa}?text=` + encodeURIComponent(templates[lead.partner ? "partner" : "client"].replaceAll("{עסק}", () => lead.name))));
+  if (wa) {
+    const kind = lead.kind || (lead.partner ? "events" : "business");
+    const send = link("וואטסאפ", `https://wa.me/${wa}?text=` + encodeURIComponent(fillMessage(kind, 0, lead.name)));
+    send.onclick = e => { if (detailsMissing(kind, 0)) e.preventDefault(); };
+    actions.append(send);
+  }
   if (lead.site) actions.append(link("אתר", lead.site));
   if (lead.fb) actions.append(link("פייסבוק", lead.fb));
   actions.append(link("בדיקה בגוגל", "https://www.google.com/search?q=" + encodeURIComponent([lead.name, lead.address || lead.near].join(" "))));
@@ -308,7 +352,9 @@ function fillDemand() {
 }
 function changeKind() {
   $("bizLabel").textContent = isPartner() ? "עסקים שיכולים להפנות אליך לקוחות" : "עסקים שיכולים להזמין צילום";
-  $("template").value = templates[isPartner() ? "partner" : "client"];
+  $("outreachLabel").textContent = isPartner() ? "הצעה לשיתוף פעולה עם עסק" : "פנייה לעסק";
+  $("outreach").value = messageText($("kind").value, 0);
+  $("reply").value = messageText($("kind").value, 1);
   fillBiz(); fillMaps(); fillDemand();
 }
 function fillBiz() { $("biz").replaceChildren(...KINDS[$("kind").value][1].map(([label], i) => new Option(label, i))); }
@@ -316,10 +362,23 @@ function show(next) { tab = next; say(""); render(); }
 
 $("kind").append(...Object.entries(KINDS).map(([k, [label]]) => new Option(label, k)));
 $("filter").append(new Option("כל הסטטוסים", ""), ...STATUSES.map(s => new Option(s, s)));
-$("template").oninput = () => { templates[isPartner() ? "partner" : "client"] = $("template").value; store("templates", templates); };
+["outreach", "reply"].forEach((id, which) => {
+  $(id).oninput = () => { edits[$("kind").value + which] = $(id).value; store("messages", edits); };
+  $(id).onchange = render;
+});
+for (const [id, key] of [["myName", "name"], ["myLink", "link"]]) {
+  $(id).value = me[key];
+  $(id).oninput = () => { me[key] = $(id).value; store("me", me); };
+  $(id).onchange = render;
+}
+$("copyReply").onclick = async () => {
+  const kind = $("kind").value;
+  if (detailsMissing(kind, 1)) return;
+  try { await navigator.clipboard.writeText(fillMessage(kind, 1)); say("התשובה הועתקה. אפשר להדביק אותה בתגובה או בהודעה."); }
+  catch { say("ההעתקה נכשלה. אפשר לסמן את הטקסט ולהעתיק ידנית.", true); }
+};
 $("city").oninput = () => { fillDemand(); fillMaps(); };
 $("biz").onchange = fillMaps;
-$("template").onchange = render;
 $("kind").onchange = changeKind;
 $("form").onsubmit = search;
 $("filter").onchange = $("onlyPhone").onchange = $("onlyNoSite").onchange = render;
