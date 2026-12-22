@@ -6,12 +6,14 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   const p = await ctx.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => d.accept());
-  const data = { date: '2026-12-16', cats: ['event_venue', 'restaurant'], places: [['חיפה', 32.8, 35, 0], ['תל אביב-יפו', 32.08, 34.78, 0], ['קריית אתא', 32.81, 35.1, 0]], items: [
+  const data = { date: '2026-12-16', cats: ['event_venue', 'restaurant', 'hotel', 'jewelry_store'], places: [['חיפה', 32.8, 35, 0], ['תל אביב-יפו', 32.08, 34.78, 0], ['קריית אתא', 32.81, 35.1, 0]], items: [
     ['a1', 'אולמי הגן', 0, 32.81, 35, '+972-52-123-4567;04-8123456', 'הרצל 5', 'חיפה', '', '123'],
     ['a2', '=<img src=x onerror=alert(1)>', 0, 32.8, 35, '', '', '', 'javascript:alert(1)', ''],
     ['a3', 'מלון הים', 0, 32.8, 35.03, '*2700', '', '', 'example.com', ''],
     ['a4', 'אולם רחוק', 0, 32.8, 35.12, '', '', '', '', ''],
-    ['a5', 'מסעדת הנמל', 1, 32.8, 35, '0527654321', '', '', '', '']] };
+    ['a5', 'מסעדת הנמל', 1, 32.8, 35, '0527654321', '', '', '', ''],
+    ['a6', 'צימר בכרמל', 2, 32.8, 35, '0527654322', '', '', '', ''],
+    ['a7', 'תכשיטי נועה', 3, 32.8, 35, '0527654323', '', '', '', '']] };
   let down = false;
   await ctx.route('http://localhost:8124/**', r => {
     const u = new URL(r.request().url()).pathname;
@@ -48,6 +50,13 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   await p.selectOption('#kind', 'food'); await go('חיפה');
   assert.equal(await p.locator('article').count(), 1);
   assert.ok(decodeURIComponent(await p.locator('article').getByText('וואטסאפ').getAttribute('href')).includes('היי מסעדת הנמל'));
+  // An edited couples message must not hide the separate hotels message.
+  const sent = async () => decodeURIComponent(await p.locator('article').getByText('וואטסאפ').getAttribute('href'));
+  await p.selectOption('#kind', 'couples'); await p.selectOption('#biz', { label: 'תכשיטים' });
+  await p.locator('#messages').evaluate(d => { d.open = true; });
+  await p.fill('#outreach', 'נוסח לתכשיטים {עסק}'); await go('חיפה'); assert.match(await sent(), /נוסח לתכשיטים תכשיטי נועה/);
+  await p.selectOption('#biz', { label: 'צימרים ומלונות' }); assert.match(await p.inputValue('#outreach'), /שני רעיונות/);
+  await go('חיפה'); assert.match(await sent(), /היי צימר בכרמל.*לשווק את המקום/s);
   await p.selectOption('#kind', 'events'); await go('חיפה');
   assert.equal(await hall.locator('bdi').innerText(), '+972-52-123-4567 / 04-8123456');
   assert.equal(await p.locator('a[href="tel:*2700"]').count(), 1);

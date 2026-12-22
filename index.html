@@ -78,7 +78,7 @@ footer{color:var(--mute);font-size:14px;margin-top:28px}footer a{color:inherit}
 </main>
 <script>
 "use strict";
-// kind: [label, [[business label, "category|category"], ...], [phrases people post when looking]]
+// kind: [label, [[business label, "category|category", optional own MESSAGES key], ...], [phrases people post when looking]]
 // Categories come from Overture Maps; tools/update_data.py reads them from here.
 // PARTNER kinds: private clients, so the businesses listed are referral partners.
 const KINDS = {
@@ -90,7 +90,7 @@ const KINDS = {
     ["פרחים ומתנות", "flowers_and_gifts_store|florist"],
     ["תכשיטים", "jewelry_store"]], ["צלם לחתונה", "צלמת לחתונה", "צלם לבר מצווה"]],
   couples: ["זוגות", [
-    ["צימרים ומלונות", "hotel|resort|lodging|holiday_rental_home|guest_house|bed_and_breakfast|cabin|lodge|cottage"],
+    ["צימרים ומלונות", "hotel|resort|lodging|holiday_rental_home|guest_house|bed_and_breakfast|cabin|lodge|cottage", "lodging"],
     ["ספא", "spa|day_spa|health_spa"],
     ["תכשיטים", "jewelry_store"],
     ["יקבים", "winery"]], ["צילומי זוגיות", "צלם להצעת נישואין"]],
@@ -129,6 +129,7 @@ const STATUSES = ["חדש", "פניתי", "מתעניין", "נסגרה עסקה
 const PARTNER = ["events", "couples", "pregnancy", "family"];
 // [first message to a business, reply to someone looking for a photographer]
 const MESSAGES = {
+  lodging: ["היי {עסק}, מדבר {שם}, צלם זוגות והצעות נישואין.\nיש לי שני רעיונות בשבילכם: צילומי זוגיות או הצעת נישואין כתוספת לאורחים, וצילומי אווירה שיעזרו לשווק את המקום.\nאפשר לראות עבודות שלי כאן: {קישור}\nנוח לכם לדבר השבוע?"],
   events: ["היי {עסק}, מדבר {שם}, צלם חתונות ואירועים.\nאשמח להכיר ולבדוק שיתוף פעולה: אני אמליץ עליכם ללקוחות שלי, ואתם עליי ללקוחות שמחפשים צלם.\nאפשר לראות עבודות שלי כאן: {קישור}\nנוח לכם לדבר השבוע?",
     "היי, מזל טוב! ראיתי שחיפשת צלם לאירוע. אני {שם}, ואשמח לשמוע מה התאריך והמקום ולבדוק אם אני פנוי.\nאפשר לראות עבודות שלי כאן: {קישור}"],
   couples: ["היי {עסק}, מדבר {שם}, צלם זוגות והצעות נישואין.\nחשבתי על רעיון ללקוחות שלכם: צילומי זוגיות או הצעת נישואין כתוספת לחוויה אצלכם.\nאפשר לראות עבודות שלי כאן: {קישור}\nאשמח לדבר ולראות אם זה מתאים לכם.",
@@ -199,6 +200,7 @@ function toLead([id, name, , , , phone, street, city, site, fb], type, kind) {
   };
 }
 
+function outreachKey() { return KINDS[$("kind").value][1][$("biz").value][2] || $("kind").value; }
 function messageText(kind, which) { return edits[kind + which] ?? MESSAGES[kind][which]; }
 function fillMessage(kind, which, business = "") {
   const values = { "שם": me.name.trim(), "קישור": me.link.trim(), "עסק": business };
@@ -241,7 +243,7 @@ async function search(event) {
   const city = $("city").value.trim();
   if (!city) return say("צריך לכתוב שם של עיר או יישוב.", true);
   const [type, cats] = KINDS[$("kind").value][1][$("biz").value];
-  const kind = $("kind").value;
+  const kind = outreachKey();
   busy = $("go").disabled = true;
   results = []; render();
   say("מחפש…");
@@ -350,12 +352,15 @@ function fillDemand() {
       link("פייסבוק", "https://www.facebook.com/search/posts?q=" + encodeURIComponent(`מחפשת ${phrase} ${city}`.trim())));
   }));
 }
+function changeBiz() {
+  $("outreachLabel").textContent = "הודעה ראשונה: " + KINDS[$("kind").value][1][$("biz").value][0];
+  $("outreach").value = messageText(outreachKey(), 0);
+  fillMaps();
+}
 function changeKind() {
   $("bizLabel").textContent = isPartner() ? "עסקים שיכולים להפנות אליך לקוחות" : "עסקים שיכולים להזמין צילום";
-  $("outreachLabel").textContent = isPartner() ? "הצעה לשיתוף פעולה עם עסק" : "פנייה לעסק";
-  $("outreach").value = messageText($("kind").value, 0);
   $("reply").value = messageText($("kind").value, 1);
-  fillBiz(); fillMaps(); fillDemand();
+  fillBiz(); changeBiz(); fillDemand();
 }
 function fillBiz() { $("biz").replaceChildren(...KINDS[$("kind").value][1].map(([label], i) => new Option(label, i))); }
 function show(next) { tab = next; say(""); render(); }
@@ -363,7 +368,7 @@ function show(next) { tab = next; say(""); render(); }
 $("kind").append(...Object.entries(KINDS).map(([k, [label]]) => new Option(label, k)));
 $("filter").append(new Option("כל הסטטוסים", ""), ...STATUSES.map(s => new Option(s, s)));
 ["outreach", "reply"].forEach((id, which) => {
-  $(id).oninput = () => { edits[$("kind").value + which] = $(id).value; store("messages", edits); };
+  $(id).oninput = () => { edits[(which ? $("kind").value : outreachKey()) + which] = $(id).value; store("messages", edits); };
   $(id).onchange = render;
 });
 for (const [id, key] of [["myName", "name"], ["myLink", "link"]]) {
@@ -378,7 +383,7 @@ $("copyReply").onclick = async () => {
   catch { say("ההעתקה נכשלה. אפשר לסמן את הטקסט ולהעתיק ידנית.", true); }
 };
 $("city").oninput = () => { fillDemand(); fillMaps(); };
-$("biz").onchange = fillMaps;
+$("biz").onchange = changeBiz;
 $("kind").onchange = changeKind;
 $("form").onsubmit = search;
 $("filter").onchange = $("onlyPhone").onchange = $("onlyNoSite").onchange = render;
