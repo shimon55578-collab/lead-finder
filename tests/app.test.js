@@ -1,4 +1,4 @@
-// Run: node tests/app.test.js  (needs Playwright). Map services are mocked.
+// Run: node tests/app.test.js  (needs Playwright). Searches run on made-up data; data.json is only checked for coverage.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path');
 (async () => {
   const b = await chromium.launch();
@@ -6,22 +6,24 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   const p = await ctx.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => d.accept());
-  let query, mode = 'ok', calls = 0;
-  await ctx.route('https://nominatim.openstreetmap.org/**', r => r.fulfill({ json: r.request().url().includes('zzz') ? [] : [{ osm_type: 'relation', osm_id: 123, name: 'חיפה', boundingbox: ['1','2','3','4'] }], headers: { 'access-control-allow-origin': '*' } }));
-  await ctx.route(/overpass/, r => {
-    calls++;
-    query = new URLSearchParams(r.request().postData()).get('data');
-    if (mode === 'down' || (mode === 'fallback' && r.request().url().includes('overpass-api.de'))) return r.fulfill({ status: 504, body: '' });
-    r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { elements: [
-      { type: 'node', id: 1, tags: { name: 'אולמי הגן', phone: '+972-52-123-4567; 04-8123456', 'contact:phone': '0521234567', 'addr:street': 'הרצל', 'addr:housenumber': '5' } },
-      { type: 'way', id: 2, tags: { name: '=<img src=x onerror=alert(1)>', website: 'javascript:alert(1)' } },
-      { type: 'node', id: 3, tags: { name: 'מלון הים', website: 'example.com', phone: '*2700' } },
-      { type: 'node', id: 4, tags: {} }] } });
+  const data = { date: '2026-12-16', cats: ['event_venue', 'restaurant'], places: [['חיפה', 32.8, 35, 0], ['תל אביב-יפו', 32.08, 34.78, 0], ['קריית אתא', 32.81, 35.1, 0]], items: [
+    ['a1', 'אולמי הגן', 0, 32.81, 35, '+972-52-123-4567;04-8123456', 'הרצל 5', 'חיפה', '', '123'],
+    ['a2', '=<img src=x onerror=alert(1)>', 0, 32.8, 35, '', '', '', 'javascript:alert(1)', ''],
+    ['a3', 'מלון הים', 0, 32.8, 35.03, '*2700', '', '', 'example.com', ''],
+    ['a4', 'אולם רחוק', 0, 32.8, 35.12, '', '', '', '', ''],
+    ['a5', 'מסעדת הנמל', 1, 32.8, 35, '0527654321', '', '', '', '']] };
+  let down = false;
+  await ctx.route('http://app.test/**', r => {
+    const u = new URL(r.request().url()).pathname;
+    if (u === '/data.json') return down ? r.fulfill({ status: 503, body: '' }) : r.fulfill({ json: data });
+    return r.fulfill({ path: path.resolve(__dirname, '../index.html'), contentType: 'text/html' });
   });
-  await p.goto('file://' + path.resolve(__dirname, '../index.html'));
+  const real = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data.json')));
+  await p.goto('http://app.test/');
+  const used = await p.evaluate(() => Object.values(KINDS).flatMap(k => k[1].map(b => b[1])));
+  for (const group of used) assert.ok(real.items.some(i => group.split('|').includes(real.cats[i[2]])), 'no data for ' + group);
   const go = async c => { await p.fill('#city', c); await p.click('#go'); await p.waitForFunction(() => !document.getElementById('go').disabled); };
   await go('חיפה');
-  assert.match(query, /area\(3600000123\)/); assert.match(query, /events_venue/);
   assert.equal(await p.locator('article').count(), 3);
   assert.equal(await p.locator('article img').count(), 0);
   assert.equal(await p.locator('a[href^="javascript"]').count(), 0);
@@ -36,7 +38,8 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
     assert.ok(hrefs.length >= 4 && hrefs.every(h => decodeURIComponent(h).includes('חיפה')), k);
   }
   await p.selectOption('#kind', 'food'); await go('חיפה');
-  assert.ok(decodeURIComponent(await hall.getByText('וואטסאפ').getAttribute('href')).includes('לשלוח לאולמי הגן'));
+  assert.equal(await p.locator('article').count(), 1);
+  assert.ok(decodeURIComponent(await p.locator('article').getByText('וואטסאפ').getAttribute('href')).includes('לשלוח למסעדת הנמל'));
   await p.selectOption('#kind', 'events'); await go('חיפה');
   assert.equal(await hall.locator('bdi').innerText(), '+972-52-123-4567 / 04-8123456');
   assert.equal(await p.locator('a[href="tel:*2700"]').count(), 1);
@@ -56,9 +59,13 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   await p.selectOption('#filter', 'חדש'); assert.equal(await p.locator('article').count(), 0);
   await p.selectOption('#filter', ''); await p.getByText('הסרה').click(); assert.equal(await p.innerText('#savedCount'), '0');
   await p.click('#tabSearch');
-  mode = 'fallback'; calls = 0; await go('חיפה'); assert.equal(calls, 2); assert.equal(await p.locator('article').count(), 3);
-  mode = 'down'; await go('חיפה'); assert.match(await p.innerText('#msg'), /לא הגיב/); assert.equal(await p.locator('article').count(), 0);
+  await p.selectOption('#radius', '15'); await go('חיפה'); assert.equal(await p.locator('article').count(), 4);
+  await go('קרית אתא'); assert.equal(await p.locator('article h2').first().innerText(), 'מלון הים');
+  await go('תל אביב'); assert.match(await p.innerText('#msg'), /לא נמצאו/);
+  assert.ok(decodeURIComponent(await p.locator('#maps a').getAttribute('href')).includes('אולמות והפקת אירועים תל אביב'));
   await go('zzz'); assert.match(await p.innerText('#msg'), /לא מצאתי/);
+  down = true; await p.reload(); await go('חיפה'); assert.match(await p.innerText('#msg'), /נכשלה/);
+  down = false; await go('חיפה'); assert.equal(await p.locator('article').count(), 3);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);
   await b.close(); console.log('all checks passed');

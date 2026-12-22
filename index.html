@@ -45,10 +45,13 @@ footer{color:var(--mute);font-size:14px;margin-top:28px}footer a{color:inherit}
   <form id="form">
     <label>סוג הצילום שלך<select id="kind"></select></label>
     <label><span id="bizLabel"></span><select id="biz"></select></label>
-    <label>עיר או יישוב<input id="city" required maxlength="80" autocomplete="off" placeholder="למשל: חיפה"></label>
+    <label>עיר או יישוב<input id="city" required maxlength="80" autocomplete="off" list="places" placeholder="למשל: חיפה"></label>
+    <datalist id="places"></datalist>
+    <label>מרחק ממרכז היישוב<select id="radius"><option value="3">עד 3 ק"מ</option><option value="7" selected>עד 7 ק"מ</option><option value="15">עד 15 ק"מ</option><option value="30">עד 30 ק"מ</option></select></label>
     <label class="check"><input type="checkbox" id="onlyPhone">רק עסקים עם מספר טלפון</label>
     <label class="check"><input type="checkbox" id="onlyNoSite">רק עסקים שלא רשום להם אתר</label>
     <button class="primary" id="go">חיפוש עסקים</button>
+    <div class="actions" id="maps"></div>
   </form>
   <section class="card">
     <h2>מי מחפש צילום עכשיו</h2>
@@ -66,58 +69,62 @@ footer{color:var(--mute);font-size:14px;margin-top:28px}footer a{color:inherit}
   <button id="csv">הורדה לאקסל</button>
 </div>
 <div id="list"></div>
-<footer>הנתונים מגיעים מ־<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap ותורמיו</a>, ולא כל עסק או טלפון מופיעים שם. הלידים ששמרת נשמרים רק בדפדפן הזה, לכן כדאי להוריד גיבוי לאקסל מדי פעם.</footer>
+<footer>הנתונים מגיעים מ־<a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps</a> ומ־<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a><span id="dataDate"></span>, ולא כל עסק או טלפון מופיעים שם או מעודכנים. הלידים ששמרת נשמרים רק בדפדפן הזה, לכן כדאי להוריד גיבוי לאקסל מדי פעם.</footer>
 </main>
 <script>
 "use strict";
-// kind: [label, [[business label, [[osmKey, "value|value"], ...]], ...], [phrases people post when looking]]
+// kind: [label, [[business label, "category|category"], ...], [phrases people post when looking]]
+// Categories come from Overture Maps; tools/update_data.py reads them from here.
 // PARTNER kinds: private clients, so the businesses listed are referral partners.
 const KINDS = {
   events: ["חתונות ואירועים", [
-    ["אולמות וגני אירועים", [["amenity", "events_venue|conference_centre"]]],
-    ["שמלות כלה וחליפות", [["shop", "wedding|bridal|suit"], ["clothes", "wedding|suits"]]],
-    ["איפור, שיער ויופי", [["shop", "hairdresser|beauty"]]],
-    ["פרחים ותכשיטים", [["shop", "florist|jewelry"]]]], ["צלם לחתונה", "צלמת לחתונה", "צלם לבר מצווה"]],
+    ["אולמות והפקת אירועים", "party_and_event_planning|wedding_planning|wedding_chapel|event_venue|auditorium|music_venue"],
+    ["שמלות כלה", "bridal_shop"],
+    ["איפור, שיער ויופי", "makeup_artist|hair_salon|hair_stylist|beauty_salon|skin_care_and_makeup"],
+    ["קייטרינג", "caterer"],
+    ["פרחים ומתנות", "flowers_and_gifts_store|florist"],
+    ["תכשיטים", "jewelry_store"]], ["צלם לחתונה", "צלמת לחתונה", "צלם לבר מצווה"]],
   couples: ["זוגות", [
-    ["צימרים ומלונות", [["tourism", "hotel|guest_house|chalet"]]],
-    ["תכשיטים", [["shop", "jewelry"]]],
-    ["יקבים", [["craft", "winery"]]]], ["צילומי זוגיות", "צלם להצעת נישואין"]],
+    ["צימרים ומלונות", "hotel|resort|lodging|holiday_rental_home|guest_house|bed_and_breakfast|cabin|lodge|cottage"],
+    ["ספא", "spa|day_spa|health_spa"],
+    ["תכשיטים", "jewelry_store"],
+    ["יקבים", "winery"]], ["צילומי זוגיות", "צלם להצעת נישואין"]],
   pregnancy: ["היריון וניו־בורן", [
-    ["חנויות תינוקות", [["shop", "baby_goods"]]],
-    ["מרפאות", [["amenity", "clinic|doctors"]]],
-    ["סטודיו לכושר ויוגה", [["leisure", "fitness_centre"]]]], ["צלמת היריון", "צלמת ניו בורן"]],
+    ["רופאי נשים וליווי היריון", "obstetrics_and_gynecology|prenatal_and_perinatal_care|reproductive_perinatal_and_womens_care|maternity_center"],
+    ["בגדי ילדים, היריון ותינוקות", "childrens_clothing_store|maternity_wear|baby_gear_and_nursery_store"],
+    ["יוגה ופילאטיס", "yoga_studio|pilates_studio"]], ["צלמת היריון", "צלמת ניו בורן"]],
   family: ["משפחה וילדים", [
-    ["גני ילדים", [["amenity", "kindergarten|childcare"]]],
-    ["בתי ספר", [["amenity", "school"]]],
-    ["חנויות תינוקות וצעצועים", [["shop", "baby_goods|toys"]]],
-    ["מרכזים קהילתיים", [["amenity", "community_centre"]]]], ["צלמת משפחה", "צלם לצילומי משפחה", "צלמת ילדים"]],
+    ["גני ילדים ומעונות", "preschool|day_care_preschool|child_care_and_day_care"],
+    ["בתי ספר יסודיים", "elementary_school"],
+    ["צעצועים ובגדי ילדים", "toy_store|childrens_clothing_store"],
+    ["מרכזים קהילתיים", "community_center"]], ["צלמת משפחה", "צלם לצילומי משפחה", "צלמת ילדים"]],
   food: ["עסקים: אוכל ומסעדות", [
-    ["מסעדות", [["amenity", "restaurant"]]],
-    ["בתי קפה", [["amenity", "cafe"]]],
-    ["ברים ופאבים", [["amenity", "bar|pub"]]],
-    ["מאפיות וקונדיטוריות", [["shop", "bakery|pastry|confectionery|chocolate"]]],
-    ["יקבים ומבשלות", [["craft", "winery|brewery"]]]], ["צלם אוכל", "צלם למסעדה"]],
+    ["מסעדות", "restaurant|casual_eatery|fast_food_restaurant"],
+    ["בתי קפה", "cafe|coffee_shop"],
+    ["ברים ופאבים", "bar|pub"],
+    ["מאפיות וקונדיטוריות", "bakery|dessert_shop|candy_store|chocolatier"],
+    ["יקבים ומבשלות", "winery|brewery"]], ["צלם אוכל", "צלם למסעדה"]],
   property: ["עסקים: נדל\"ן, אדריכלות ואירוח", [
-    ["משרדי תיווך", [["office", "estate_agent"]]],
-    ["מלונות וצימרים", [["tourism", "hotel|guest_house|chalet|apartment|hostel"]]],
-    ["אדריכלים ועיצוב פנים", [["office", "architect"], ["shop", "interior_decoration|kitchen"]]]], ["צלם נדלן", "צלם לדירה"]],
+    ["תיווך ונדל\"ן", "real_estate_service|real_estate_agent|home_developer"],
+    ["מלונות וצימרים", "hotel|resort|lodging|holiday_rental_home|guest_house|bed_and_breakfast|cabin|lodge|cottage"],
+    ["אדריכלים ומעצבי פנים", "architectural_designer|architect|interior_design"]], ["צלם נדלן", "צלם לדירה"]],
   business: ["עסקים: תדמית", [
-    ["עורכי דין ורואי חשבון", [["office", "lawyer|accountant|tax_advisor"]]],
-    ["חברות", [["office", "company|it|insurance|advertising_agency"]]],
-    ["מרפאות ורופאי שיניים", [["amenity", "clinic|dentist|doctors"]]],
-    ["חדרי כושר וסטודיו", [["leisure", "fitness_centre"]]]], ["צלם תדמית", "צלם לעסק"]],
+    ["עורכי דין", "attorney_or_law_firm"],
+    ["רואי חשבון וביטוח", "accountant|insurance_agency|financial_advising"],
+    ["חברות ומשרדי פרסום", "corporate_or_business_office|information_technology_company|advertising_agency|marketing_agency"],
+    ["רופאי שיניים", "dental_clinic"],
+    ["חדרי כושר וסטודיו", "gym|fitness_studio|yoga_studio|pilates_studio"]], ["צלם תדמית", "צלם לעסק"]],
   product: ["עסקים: מוצרים, אופנה ויופי", [
-    ["אופנה ונעליים", [["shop", "clothes|shoes|boutique|bag"]]],
-    ["תכשיטים", [["shop", "jewelry"]]],
-    ["רהיטים, מתנות ופרחים", [["shop", "furniture|gift|florist"]]],
-    ["מספרות ומכוני יופי", [["shop", "hairdresser|beauty|cosmetics"]]]], ["צלם מוצרים", "צלם אופנה"]]
+    ["אופנה ונעליים", "clothing_store|womens_clothing_store|mens_clothing_store|fashion_and_apparel_store|fashion_boutique|fashion_accessories_store|lingerie_store|shoe_store"],
+    ["תכשיטים", "jewelry_store"],
+    ["רהיטים ועיצוב הבית", "furniture_store|home_goods_store|lighting_store"],
+    ["מכוני יופי ומספרות", "beauty_salon|hair_salon|barber|nail_salon"]], ["צלם מוצרים", "צלם אופנה"]]
 };
 const STATUSES = ["חדש", "פניתי", "מתעניין", "נסגרה עסקה", "לא רלוונטי"];
 const PARTNER = ["events", "couples", "pregnancy", "family"];
 const PARTNER_TEMPLATE = "שלום, הגעתי אליכם דרך חיפוש עסקים באזור. יש לי עסק לצילום, וחשבתי שאולי יתאים ל{עסק} שיתוף פעולה והפניית לקוחות הדדית. אפשר לשלוח כמה דוגמאות מהעבודות שלי?";
 const TEMPLATE = "שלום, הגעתי אליכם דרך חיפוש עסקים באזור. יש לי עסק לצילום ואשמח לשלוח ל{עסק} כמה דוגמאות מהעבודות שלי. מתאים?";
-const LIMIT = 500;
-const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+const LIMIT = 300;
 const $ = id => document.getElementById(id);
 
 function load(key, fallback) {
@@ -158,82 +165,65 @@ function safeUrl(raw) {
     return /^https?:$/.test(url.protocol) ? url.href : "";
   } catch { return ""; }
 }
-function toLead(item, type, city, partner) {
-  const t = item.tags || {}, name = t["name:he"] || t.name;
-  if (!name) return null;
-  const phones = [t.phone, t["contact:phone"], t.mobile, t["contact:mobile"], t["contact:whatsapp"]]
-    .filter(Boolean).flatMap(p => p.split(/[;,]/)).map(p => p.trim()).filter(p => /\d{3}/.test(p));
-  const street = [t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ");
+// item: [id, name, category index, lat, lon, phones, street, city, site, facebook id]
+function toLead([id, name, , , , phone, street, city, site, fb], type, partner) {
+  const phones = phone ? phone.split(";") : [];
   return {
-    id: item.type + "/" + item.id, name, type, partner,
-    phones: phones.filter((p, i) => phones.findIndex(q => digits(q) === digits(p)) === i),
-    address: [street, t["addr:city"] || city].filter(Boolean).join(", "),
-    email: t.email || t["contact:email"] || "",
-    site: safeUrl(t.website || t["contact:website"] || t.url),
+    id, name, type, partner, phones,
+    address: [street, city].filter(Boolean).join(", "),
+    site: safeUrl(site), fb: fb ? "https://www.facebook.com/" + encodeURIComponent(fb) : "",
     status: "חדש", note: ""
   };
 }
 
-async function getJson(url, options = {}) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 50000);
-  try {
-    const res = await fetch(url, { ...options, signal: ctl.signal });
+let dataPromise;
+function getData() {
+  dataPromise ??= fetch("data.json").then(res => {
     if (!res.ok) throw new Error("HTTP " + res.status);
-    return await res.json();
-  } finally { clearTimeout(timer); }
+    return res.json();
+  }).catch(e => { dataPromise = null; throw e; });
+  return dataPromise;
 }
-async function findPlace(city) {
-  const q = new URLSearchParams({ q: city, countrycodes: "il", featureType: "settlement", format: "jsonv2", limit: "1", "accept-language": "he" });
-  return (await getJson("https://nominatim.openstreetmap.org/search?" + q))[0];
+function normal(name) {
+  return name.replace(/["'׳״]/g, "").replace(/[-־–]/g, " ").replace(/קריית/g, "קרית").replace(/\s+/g, " ").trim();
 }
-function buildQuery(place, tags) {
-  let area = "", scope;
-  if (place.osm_type === "relation") {
-    area = `area(${3600000000 + Number(place.osm_id)})->.a;`;
-    scope = "(area.a)";
-  } else {
-    const [south, north, west, east] = place.boundingbox.map(Number);
-    scope = `(${south},${west},${north},${east})`;
-  }
-  const parts = tags.map(([k, v]) => `nwr["${k}"~"^(${v})$"]["name"]${scope};`).join("");
-  return `[out:json][timeout:40];${area}(${parts});out tags ${LIMIT};`;
+// places are [name, lat, lon, is hamlet], largest first
+function findPlace(places, city) {
+  const want = normal(city);
+  return places.find(p => normal(p[0]) === want) || places.find(p => normal(p[0]).startsWith(want + " "));
 }
-async function overpass(query) {
-  let last;
-  for (const url of OVERPASS) {
-    try {
-      const data = await getJson(url, { method: "POST", body: new URLSearchParams({ data: query }) });
-      if (/error|timed out/i.test(data.remark || "")) throw new Error(data.remark);
-      return data.elements;
-    } catch (e) { last = e; }
-  }
-  throw last;
+function distance(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180, x = (lon2 - lon1) * rad * Math.cos((lat1 + lat2) / 2 * rad), y = (lat2 - lat1) * rad;
+  return 6371 * Math.hypot(x, y);
 }
-
 async function search(event) {
   event.preventDefault();
   if (busy) return;
   const city = $("city").value.trim();
   if (!city) return say("צריך לכתוב שם של עיר או יישוב.", true);
-  const [type, tags] = KINDS[$("kind").value][1][$("biz").value];
+  const [type, cats] = KINDS[$("kind").value][1][$("biz").value];
   const partner = isPartner();
   busy = $("go").disabled = true;
   results = []; render();
-  say("מחפש… זה יכול לקחת עד דקה.");
+  say("מחפש…");
   try {
-    const place = await findPlace(city);
-    if (!place) return say(`לא מצאתי יישוב בשם "${city}". כדאי לבדוק את האיות.`, true);
-    const items = await overpass(buildQuery(place, tags));
-    results = items.map(i => toLead(i, type, place.name || city, partner)).filter(Boolean)
-      .sort((a, b) => (b.phones.length > 0) - (a.phones.length > 0) || a.name.localeCompare(b.name, "he"));
-    say(!results.length ? "לא נמצאו עסקים כאלה במאגר. אפשר לנסות סוג עסק אחר או עיר סמוכה."
-      : items.length >= LIMIT ? `יש יותר מ־${LIMIT} תוצאות, ומוצג רק חלק מהן.` : "");
+    const data = await getData(), place = findPlace(data.places, city);
+    if (!place) return say(`לא מצאתי יישוב בשם "${city}". כדאי לבדוק את האיות או לבחור מהרשימה שנפתחת.`, true);
+    const [placeName, lat, lon] = place, radius = Number($("radius").value);
+    const found = data.items.filter(i => cats.split("|").includes(data.cats[i[2]]))
+      .map(i => ({ ...toLead(i, type, partner), km: distance(lat, lon, i[3], i[4]), near: placeName }))
+      .filter(l => l.km <= radius)
+      .sort((a, b) => (b.phones.length > 0) - (a.phones.length > 0) || a.km - b.km);
+    results = found.slice(0, LIMIT);
+    say(!found.length ? "לא נמצאו עסקים כאלה במאגר. אפשר להגדיל את המרחק, או לחפש במפות גוגל."
+      : found.length > LIMIT ? `נמצאו ${found.length} עסקים, ומוצגים ${LIMIT} מהם: קודם עסקים עם טלפון, לפי מרחק.` : "");
   } catch (e) {
     console.error(e);
-    say("שירות המפות לא הגיב. כדאי לבדוק את החיבור ולנסות שוב בעוד דקה.", true);
+    say("טעינת הנתונים נכשלה. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.", true);
   } finally {
     busy = $("go").disabled = false;
     render();
+    (results.length ? $("bar") : $("msg")).scrollIntoView({ block: "start" });
   }
 }
 
@@ -247,16 +237,16 @@ function visible() {
 }
 function card(lead) {
   const box = el("article", { className: "card" }, el("h2", { textContent: lead.name }),
-    el("p", { className: "meta", textContent: [lead.type, lead.address].filter(Boolean).join(" · ") }));
+    el("p", { className: "meta", textContent: [lead.type, lead.address, `${lead.km.toFixed(1)} ק"מ ממרכז ${lead.near}`].filter(Boolean).join(" · ") }));
   if (lead.phones.length) box.append(el("p", { className: "meta" }, el("bdi", { dir: "ltr", textContent: lead.phones.join(" / ") })));
   if (!lead.site) box.append(el("span", { className: "tag", textContent: "לא רשום אתר" }));
   const actions = el("div", { className: "actions" });
   if (lead.phones.length) actions.append(el("a", { className: "btn", href: "tel:" + digits(lead.phones[0]), textContent: "חיוג" }));
   const wa = whatsappNumber(lead.phones);
   if (wa) actions.append(link("וואטסאפ", `https://wa.me/${wa}?text=` + encodeURIComponent(templates[lead.partner ? "partner" : "client"].replaceAll("{עסק}", () => lead.name))));
-  if (lead.email) actions.append(el("a", { className: "btn", href: "mailto:" + encodeURIComponent(lead.email), textContent: "מייל" }));
   if (lead.site) actions.append(link("אתר", lead.site));
-  actions.append(link("בדיקה בגוגל", "https://www.google.com/search?q=" + encodeURIComponent(lead.name + " " + lead.address)));
+  if (lead.fb) actions.append(link("פייסבוק", lead.fb));
+  actions.append(link("בדיקה בגוגל", "https://www.google.com/search?q=" + encodeURIComponent([lead.name, lead.address || lead.near].join(" "))));
   const isSaved = Object.hasOwn(saved, lead.id);
   const keep = el("button", { textContent: isSaved ? "הסרה" : "שמירה", className: isSaved ? "" : "primary" });
   keep.onclick = () => {
@@ -292,14 +282,18 @@ function render() {
 function toCsv(leads) {
   // A leading apostrophe stops spreadsheets from running map data as a formula.
   const cell = v => `"${String(v).replace(/^(?=[=+\-@\t\r])/, "'").replaceAll('"', '""')}"`;
-  const rows = leads.map(l => [l.name, l.type, l.phones.map(digits).join(" / "), l.address, l.email, l.site, l.status, l.note]);
-  return "\uFEFF" + [["שם", "סוג", "טלפון", "כתובת", "מייל", "אתר", "סטטוס", "הערות"], ...rows].map(r => r.map(cell).join(",")).join("\r\n");
+  const rows = leads.map(l => [l.name, l.type, l.phones.map(digits).join(" / "), l.address, l.site, l.fb, l.status, l.note]);
+  return "\uFEFF" + [["שם", "סוג", "טלפון", "כתובת", "אתר", "פייסבוק", "סטטוס", "הערות"], ...rows].map(r => r.map(cell).join(",")).join("\r\n");
 }
 function download() {
   const url = URL.createObjectURL(new Blob([toCsv(visible())], { type: "text/csv;charset=utf-8" }));
   const a = el("a", { href: url, download: "leads.csv" });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function fillMaps() {
+  const label = KINDS[$("kind").value][1][$("biz").value][0], city = $("city").value.trim();
+  $("maps").replaceChildren(link("עוד תוצאות במפות גוגל", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${label} ${city}`.trim())));
 }
 function isPartner() { return PARTNER.includes($("kind").value); }
 function fillDemand() {
@@ -315,7 +309,7 @@ function fillDemand() {
 function changeKind() {
   $("bizLabel").textContent = isPartner() ? "עסקים שיכולים להפנות אליך לקוחות" : "עסקים שיכולים להזמין צילום";
   $("template").value = templates[isPartner() ? "partner" : "client"];
-  fillBiz(); fillDemand();
+  fillBiz(); fillMaps(); fillDemand();
 }
 function fillBiz() { $("biz").replaceChildren(...KINDS[$("kind").value][1].map(([label], i) => new Option(label, i))); }
 function show(next) { tab = next; say(""); render(); }
@@ -323,7 +317,8 @@ function show(next) { tab = next; say(""); render(); }
 $("kind").append(...Object.entries(KINDS).map(([k, [label]]) => new Option(label, k)));
 $("filter").append(new Option("כל הסטטוסים", ""), ...STATUSES.map(s => new Option(s, s)));
 $("template").oninput = () => { templates[isPartner() ? "partner" : "client"] = $("template").value; store("templates", templates); };
-$("city").oninput = fillDemand;
+$("city").oninput = () => { fillDemand(); fillMaps(); };
+$("biz").onchange = fillMaps;
 $("template").onchange = render;
 $("kind").onchange = changeKind;
 $("form").onsubmit = search;
@@ -332,6 +327,10 @@ $("tabSearch").onclick = () => show("search");
 $("tabSaved").onclick = () => show("saved");
 $("csv").onclick = download;
 changeKind(); render();
+getData().then(data => {
+  $("places").append(...[...new Set(data.places.filter(p => !p[3]).map(p => p[0]))].map(n => new Option(n, n)));
+  $("dataDate").textContent = ` (עודכנו ב־${data.date.split("-").reverse().join(".")})`;
+}).catch(console.error);
 </script>
 </body>
 </html>
