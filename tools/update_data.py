@@ -60,7 +60,7 @@ hebrew = re.compile("[א-ת]")
 release = sorted(re.findall(r"<Prefix>(release/\d[^<]*)</Prefix>", listing("release/", "&delimiter=/")))[-1]
 page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
 block = page[page.index("const KINDS"):page.index("const STATUSES")]
-cats = sorted({c for group in re.findall(r'"([a-z_|]+)"\]', block) for c in group.split("|")})
+cats = sorted({c for group in re.findall(r'", "([a-z_|]+)"[],]', block) for c in group.split("|")})
 index = {c: i for i, c in enumerate(cats)}
 
 items, seen = [], set()

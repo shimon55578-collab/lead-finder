@@ -55,8 +55,8 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   await p.selectOption('#kind', 'couples'); await p.selectOption('#biz', { label: 'תכשיטים' });
   await p.locator('#messages').evaluate(d => { d.open = true; });
   await p.fill('#outreach', 'נוסח לתכשיטים {עסק}'); await go('חיפה'); assert.match(await sent(), /נוסח לתכשיטים תכשיטי נועה/);
-  await p.selectOption('#biz', { label: 'צימרים ומלונות' }); assert.match(await p.inputValue('#outreach'), /שני רעיונות/);
-  await go('חיפה'); assert.match(await sent(), /היי צימר בכרמל.*לשווק את המקום/s);
+  await p.selectOption('#biz', { label: 'צימרים ומלונות' }); assert.match(await p.inputValue('#outreach'), /מנוי תוכן/);
+  await go('חיפה'); assert.match(await sent(), /היי צימר בכרמל.*3 רעיונות לסרטונים/s);
   await p.selectOption('#kind', 'events'); await go('חיפה');
   assert.equal(await hall.locator('bdi').innerText(), '+972-52-123-4567 / 04-8123456');
   assert.equal(await p.locator('a[href="tel:*2700"]').count(), 1);
