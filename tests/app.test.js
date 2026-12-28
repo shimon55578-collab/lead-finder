@@ -13,7 +13,8 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
     ['a4', 'אולם רחוק', 0, 32.8, 35.12, '', '', '', '', ''],
     ['a5', 'מסעדת הנמל', 1, 32.8, 35, '0527654321', '', '', '', ''],
     ['a6', 'צימר בכרמל', 2, 32.8, 35, '0527654322', '', '', '', ''],
-    ['a7', 'תכשיטי נועה', 3, 32.8, 35, '0527654323', '', '', '', '']] };
+    ['a7', 'תכשיטי נועה', 3, 32.8, 35, '0527654323', '', '', '', ''],
+    ['a8', 'Carmel Hostel', 2, 32.8, 35.01, '0527654324', '', '', '', '']] };
   let down = false;
   await ctx.route('http://localhost:8124/**', r => {
     const u = new URL(r.request().url()).pathname;
@@ -56,7 +57,14 @@ const { chromium } = require('playwright'), assert = require('assert'), fs = req
   await p.locator('#messages').evaluate(d => { d.open = true; });
   await p.fill('#outreach', 'נוסח לתכשיטים {עסק}'); await go('חיפה'); assert.match(await sent(), /נוסח לתכשיטים תכשיטי נועה/);
   await p.selectOption('#biz', { label: 'צימרים ומלונות' }); assert.match(await p.inputValue('#outreach'), /מנוי תוכן/);
-  await go('חיפה'); assert.match(await sent(), /היי צימר בכרמל.*3 רעיונות לסרטונים/s);
+  // Hostels get their own message in the general lodging list, and have their own search.
+  const sentTo = async name => decodeURIComponent(await p.locator('article', { hasText: name }).getByText('וואטסאפ').getAttribute('href'));
+  await go('חיפה'); assert.equal(await p.locator('article').count(), 2);
+  assert.match(await sentTo('צימר בכרמל'), /היי צימר בכרמל.*לצימרים ולמלונות/s); assert.match(await sentTo('Carmel Hostel'), /היי Carmel Hostel.*להוסטלים מנוי תוכן/s);
+  for (const k of ['couples', 'property']) {
+    await p.selectOption('#kind', k); await p.selectOption('#biz', { label: 'הוסטלים ואכסניות' }); assert.match(await p.inputValue('#outreach'), /להוסטלים/);
+    await go('חיפה'); assert.equal(await p.locator('article').count(), 1); assert.match(await sent(), /היי Carmel Hostel.*להוסטל שלכם/s);
+  }
   await p.selectOption('#kind', 'events'); await go('חיפה');
   assert.equal(await hall.locator('bdi').innerText(), '+972-52-123-4567 / 04-8123456');
   assert.equal(await p.locator('a[href="tel:*2700"]').count(), 1);

@@ -91,6 +91,7 @@ const KINDS = {
     ["תכשיטים", "jewelry_store"]], ["צלם לחתונה", "צלמת לחתונה", "צלם לבר מצווה"]],
   couples: ["זוגות", [
     ["צימרים ומלונות", "hotel|resort|lodging|holiday_rental_home|guest_house|bed_and_breakfast|cabin|lodge|cottage", "lodging"],
+    ["הוסטלים ואכסניות", "hotel|resort|lodging|holiday_rental_home|guest_house|bed_and_breakfast|cabin|lodge|cottage", "hostel"],
     ["ספא", "spa|day_spa|health_spa"],
     ["תכשיטים", "jewelry_store"],
     ["יקבים", "winery"]], ["צילומי זוגיות", "צלם להצעת נישואין"]],
@@ -112,6 +113,7 @@ const KINDS = {
   property: ["עסקים: נדל\"ן, אדריכלות ואירוח", [
     ["תיווך ונדל\"ן", "real_estate_service|real_estate_agent|home_developer"],
     ["מלונות וצימרים", "hotel|resort|lodging|holiday_rental_home|guest_house|bed_and_breakfast|cabin|lodge|cottage", "lodging"],
+    ["הוסטלים ואכסניות", "hotel|resort|lodging|holiday_rental_home|guest_house|bed_and_breakfast|cabin|lodge|cottage", "hostel"],
     ["אדריכלים ומעצבי פנים", "architectural_designer|architect|interior_design"]], ["צלם נדלן", "צלם לדירה"]],
   business: ["עסקים: תדמית", [
     ["עורכי דין", "attorney_or_law_firm"],
@@ -129,6 +131,7 @@ const STATUSES = ["חדש", "פניתי", "מתעניין", "נסגרה עסקה
 const PARTNER = ["events", "couples", "pregnancy", "family"];
 // [first message to a business, reply to someone looking for a photographer]
 const MESSAGES = {
+  hostel: ["היי {עסק}, מדבר {שם}, צלם ועורך וידאו.\nאני מציע להוסטלים מנוי תוכן: ביקור צילום אחד בחודש, ואתם מקבלים 8 סרטונים קצרים ו־20 תמונות מוכנים לפרסום.\nמצלמים את מה שמיוחד בהוסטל: האווירה, החללים המשותפים והאורחים, רק באישור שלהם.\nאפשר להתחיל בחודש ניסיון אחד, בלי התחייבות.\nעבודות שלי: {קישור}\nלשלוח לכם 3 רעיונות לסרטונים שמתאימים להוסטל שלכם?"],
   lodging: ["היי {עסק}, מדבר {שם}, צלם ועורך וידאו.\nאני מציע לצימרים ולמלונות מנוי תוכן: ביקור צילום אחד בחודש, ואתם מקבלים 8 סרטונים קצרים ו־20 תמונות מוכנים לפרסום.\nאני דואג גם לסידור החדר לפני הצילום, ואתם רק מאשרים.\nאפשר להתחיל בחודש ניסיון אחד, בלי התחייבות.\nעבודות שלי: {קישור}\nלשלוח לכם 3 רעיונות לסרטונים שמתאימים למקום שלכם?"],
   events: ["היי {עסק}, מדבר {שם}, צלם חתונות ואירועים.\nאשמח להכיר ולבדוק שיתוף פעולה: אני אמליץ עליכם ללקוחות שלי, ואתם עליי ללקוחות שמחפשים צלם.\nאפשר לראות עבודות שלי כאן: {קישור}\nנוח לכם לדבר השבוע?",
     "היי, מזל טוב! ראיתי שחיפשת צלם לאירוע. אני {שם}, ואשמח לשמוע מה התאריך והמקום ולבדוק אם אני פנוי.\nאפשר לראות עבודות שלי כאן: {קישור}"],
@@ -147,6 +150,8 @@ const MESSAGES = {
   product: ["היי {עסק}, מדבר {שם}, צלם מוצרים ואופנה.\nאשמח לצלם לכם מוצרים או קולקציה לאתר ולאינסטגרם.\nאפשר לראות עבודות שלי כאן: {קישור}\nרוצים שאשלח הצעה קצרה?",
     "היי, ראיתי שחיפשת צלם מוצרים. אני {שם}, ואשמח לשמוע כמה פריטים יש ולאן מיועדות התמונות.\nאפשר לראות עבודות שלי כאן: {קישור}"]
 };
+// The map data has no hostel category, so hostels are recognized by name.
+const HOSTEL = /hostel|הוסטל|אכסני/i;
 const LIMIT = 300;
 const $ = id => document.getElementById(id);
 
@@ -251,8 +256,8 @@ async function search(event) {
     const data = await getData(), place = findPlace(data.places, city);
     if (!place) return say(`לא מצאתי יישוב בשם "${city}". כדאי לבדוק את האיות או לבחור מהרשימה שנפתחת.`, true);
     const [placeName, lat, lon] = place, radius = Number($("radius").value);
-    const found = data.items.filter(i => cats.split("|").includes(data.cats[i[2]]))
-      .map(i => ({ ...toLead(i, type, kind), km: distance(lat, lon, i[3], i[4]), near: placeName }))
+    const found = data.items.filter(i => cats.split("|").includes(data.cats[i[2]]) && (kind !== "hostel" || HOSTEL.test(i[1])))
+      .map(i => ({ ...toLead(i, type, kind === "lodging" && HOSTEL.test(i[1]) ? "hostel" : kind), km: distance(lat, lon, i[3], i[4]), near: placeName }))
       .filter(l => l.km <= radius)
       .sort((a, b) => (b.phones.length > 0) - (a.phones.length > 0) || a.km - b.km);
     results = found.slice(0, LIMIT);
