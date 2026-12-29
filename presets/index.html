@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>הפריסטים של שמעון כהן</title>
-<meta name="claude:search" content="Hebrew sales page for a pack of 12 Lightroom presets with a bonus video LUT. Visitors drag a before and after slider on a night portrait, see what the look does and what is in the pack, and buy on Gumroad. Deep teal and gold, taken from the photo. Also: preset landing page, product page.">
+<meta name="claude:search" content="Hebrew sales page for a pack of 12 Lightroom presets with a bonus video LUT. Visitors drag a before and after sliders on six photos, see what the look does and what is in the pack, and buy on Gumroad. Deep teal and gold, taken from the photo. Also: preset landing page, product page.">
 <meta name="description" content="12 פריסטים ללייטרום בגוון זהב וטורקיז, LUT לווידאו והוראות התקנה בעברית. 19 דולר, תשלום אחד.">
 <meta property="og:title" content="הפריסטים של שמעון כהן">
 <meta property="og:description" content="12 פריסטים ללייטרום, LUT לווידאו והוראות התקנה בעברית.">
@@ -39,6 +39,11 @@ p{margin:0;max-width:62ch}
 .b{left:12px}.a{right:12px}
 #launch{max-width:none;padding:12px max(5vw,16px);background:var(--gold);color:var(--ink);text-align:center}
 .price s{font-size:.4em;opacity:.7;margin-left:.3em}
+.examples{padding-top:0}.examples h2{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:28px;margin-top:28px}
+figure{margin:0;grid-column:span 2}figure:nth-child(-n+2){grid-column:span 3}
+figure .compare{aspect-ratio:4/5}
+figcaption{margin-top:10px;font-weight:700;font-size:18px}
 .look{background:var(--mid)}
 .zooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:32px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:3px;border-radius:10px;overflow:hidden;margin-bottom:14px;direction:ltr}
@@ -65,7 +70,8 @@ footer{padding:28px max(5vw,16px);background:#081e25;font-size:15px}
 footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 @media(max-width:760px){
  .hero .in,.pack{grid-template-columns:minmax(0,1fr)}
- .zooms,ol{grid-template-columns:minmax(0,1fr)}
+ .grid,.zooms,ol{grid-template-columns:minmax(0,1fr)}
+ figure,figure:nth-child(-n+2){grid-column:auto}
  .pair div{aspect-ratio:1}
 }
 </style>
@@ -88,6 +94,43 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
   </div>
 </div></section>
 
+<section class="band examples"><div class="in">
+  <h2>עוד תמונות, אור אחר בכל אחת</h2>
+  <p>גוררים את הקו כדי לראות את ההבדל.</p>
+  <div class="grid">
+    <figure><div class="compare">
+      <img src="cafe-before.jpg" width="720" height="900" loading="lazy" alt="גבר עם כובע מחייך בבית קפה, לפני הפריסט">
+      <img class="after" src="cafe-after.jpg" width="720" height="900" loading="lazy" alt="אותה תמונה אחרי הפריסט">
+      <span class="b">לפני</span><span class="a">אחרי</span><i></i>
+      <input id="split-cafe" type="range" min="0" max="100" value="50" aria-label="השוואה בין לפני לאחרי: אור יום">
+    </div><figcaption>אור יום</figcaption></figure>
+    <figure><div class="compare">
+      <img src="pool-before.jpg" width="720" height="900" loading="lazy" alt="פורטרט של גבר בבריכה, לפני הפריסט">
+      <img class="after" src="pool-after.jpg" width="720" height="900" loading="lazy" alt="אותה תמונה אחרי הפריסט">
+      <span class="b">לפני</span><span class="a">אחרי</span><i></i>
+      <input id="split-pool" type="range" min="0" max="100" value="50" aria-label="השוואה בין לפני לאחרי: שמש ישירה">
+    </div><figcaption>שמש ישירה</figcaption></figure>
+    <figure><div class="compare">
+      <img src="garden-before.jpg" width="720" height="900" loading="lazy" alt="פורטרט של גבר צעיר בפארק, לפני הפריסט">
+      <img class="after" src="garden-after.jpg" width="720" height="900" loading="lazy" alt="אותה תמונה אחרי הפריסט">
+      <span class="b">לפני</span><span class="a">אחרי</span><i></i>
+      <input id="split-garden" type="range" min="0" max="100" value="50" aria-label="השוואה בין לפני לאחרי: טבע">
+    </div><figcaption>טבע</figcaption></figure>
+    <figure><div class="compare">
+      <img src="sofa-before.jpg" width="720" height="900" loading="lazy" alt="גבר יושב על ספת במבוק, לפני הפריסט">
+      <img class="after" src="sofa-after.jpg" width="720" height="900" loading="lazy" alt="אותה תמונה אחרי הפריסט">
+      <span class="b">לפני</span><span class="a">אחרי</span><i></i>
+      <input id="split-sofa" type="range" min="0" max="100" value="50" aria-label="השוואה בין לפני לאחרי: גוף מלא">
+    </div><figcaption>גוף מלא</figcaption></figure>
+    <figure><div class="compare">
+      <img src="bw-before.jpg" width="720" height="900" loading="lazy" alt="גבר עם שפם מביט הצידה, לפני הפריסט">
+      <img class="after" src="bw-after.jpg" width="720" height="900" loading="lazy" alt="אותה תמונה אחרי הפריסט">
+      <span class="b">לפני</span><span class="a">אחרי</span><i></i>
+      <input id="split-bw" type="range" min="0" max="100" value="50" aria-label="השוואה בין לפני לאחרי: שחור־לבן">
+    </div><figcaption>שחור־לבן</figcaption></figure>
+  </div>
+</div></section>
+
 <section class="band look"><div class="in">
   <h2>מה קורה לתמונה</h2>
   <div class="zooms">
@@ -98,7 +141,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
     <div><div class="pair" style="--s:300%;--p:92% 70%"><div style="background-image:url(before.jpg)"></div><div style="background-image:url(after.jpg)"></div></div>
       <h3>חידוד וניגודיות</h3><p>מסכות AI מאפשרות לטפל באזורים שונים בתמונה בנפרד.</p></div>
   </div>
-  <p class="small" style="margin-top:20px">בכל זוג: לפני משמאל, אחרי מימין. הכול מתוך אותה תמונה.</p>
+  <p class="small" style="margin-top:20px">בכל זוג: לפני משמאל, אחרי מימין. הכול מתוך תמונת הלילה שלמעלה.</p>
 </div></section>
 
 <section class="band gold"><div class="in pack">
@@ -132,10 +175,12 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
 <footer><div class="in"><span>שמעון כהן. אנשים.צילום.סיפור.</span><span>Lightroom הוא סימן מסחרי של Adobe. החבילה אינה מוצר של Adobe.</span></div></footer>
 <script>
 {
-  const split = document.getElementById("split"), box = document.getElementById("compare");
-  const move = () => box.style.setProperty("--x", split.value + "%");
-  split.addEventListener("input", move);
-  move();
+  document.querySelectorAll(".compare").forEach(box => {
+    const split = box.querySelector("input");
+    const move = () => box.style.setProperty("--x", split.value + "%");
+    split.addEventListener("input", move);
+    move();
+  });
   // Launch discount. The end time matches the expiry set on the code in Gumroad.
   const launch = Date.now() < Date.parse("2027-01-04T19:28:00Z");
   if (launch) {
