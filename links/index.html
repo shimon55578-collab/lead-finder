@@ -25,6 +25,7 @@ a:focus-visible{outline:3px solid var(--pale);outline-offset:3px}
 .main img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 30%}
 .main div:last-child{padding:16px 18px 18px}
 .main strong{display:block;font:400 25px/1.2 "Secular One",Assistant,Arial,sans-serif}
+.go{display:block;margin-top:14px;padding:11px;border-radius:10px;background:var(--deep);color:#fff;text-align:center}
 #links a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;margin-top:12px;padding:12px 18px;border-radius:14px;background:var(--mid);font-weight:700;font-size:19px}
 #links a:hover{background:#1b5361}
 #links a::after{content:"";width:10px;height:10px;border:solid var(--gold);border-width:0 0 3px 3px;transform:rotate(45deg);flex:none}
@@ -35,14 +36,18 @@ a:focus-visible{outline:3px solid var(--pale);outline-offset:3px}
 <header><img src="avatar.jpg" width="104" height="104" alt="שמעון כהן"><h1>שמעון כהן</h1><p>אנשים.צילום.סיפור.</p></header>
 <a class="main" href="../presets/?from=instagram">
   <div><img src="../presets/pool-before.jpg" alt="פורטרט לפני הפריסט"><img src="../presets/pool-after.jpg" alt="אותו פורטרט אחרי הפריסט"></div>
-  <div><strong>12 הפריסטים שלי ללייטרום</strong><p id="offer">עם LUT לווידאו והוראות בעברית</p></div>
+  <div><strong>12 הפריסטים שלי ללייטרום</strong><p id="offer">עם LUT לווידאו והוראות בעברית</p><b class="go">לכל הדוגמאות ולפרטים</b></div>
 </a>
 <nav id="links" aria-label="קישורים"></nav>
 </main>
 <script>
 {
+  // Same end time as the discount code in Gumroad.
+  const launch = Date.now() < Date.parse("2027-01-04T19:28:00Z");
   // Add or change links here: [text, address]
-  const LINKS = [];
+  const LINKS = [
+    ["לקנייה ישירה ב־Gumroad", `https://shimonshine.gumroad.com/l/stfxpl${launch ? "/ORZAHAV" : ""}?utm_source=instagram&utm_medium=links&utm_campaign=presets`],
+  ];
   const nav = document.getElementById("links");
   for (const [text, href] of LINKS) {
     const a = document.createElement("a");
@@ -50,8 +55,7 @@ a:focus-visible{outline:3px solid var(--pale);outline-offset:3px}
     a.href = href;
     nav.append(a);
   }
-  // Same end time as the discount code in Gumroad.
-  if (Date.now() < Date.parse("2027-01-04T19:28:00Z")) document.getElementById("offer").textContent = "מבצע השקה עד 4.1: 15$ במקום 19$";
+  if (launch) document.getElementById("offer").textContent = "מבצע השקה עד 4.1: 15$ במקום 19$";
 }
 </script>
 </body>
