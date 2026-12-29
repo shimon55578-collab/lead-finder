@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>שמעון כהן, כל הקישורים</title>
+<meta name="description" content="שמעון כהן. אנשים.צילום.סיפור. כל הקישורים במקום אחד.">
+<meta property="og:title" content="שמעון כהן">
+<meta property="og:description" content="אנשים.צילום.סיפור.">
+<meta property="og:image" content="https://shimon55578-collab.github.io/lead-finder/links/avatar.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700&family=Secular+One&display=swap">
+<style>
+:root{--deep:#0c2a33;--mid:#14414c;--gold:#f4c95d;--pale:#eef6f5}
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:dark;margin:0;min-height:100vh;background:var(--deep);color:var(--pale);font:17px/1.5 Assistant,"Arial Hebrew",Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:36px 16px 48px}
+header{text-align:center;margin-bottom:26px}
+header img{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid var(--gold)}
+h1{font:400 32px/1.1 "Secular One",Assistant,Arial,sans-serif;margin:12px 0 4px}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid var(--pale);outline-offset:3px}
+.main{display:block;border-radius:16px;overflow:hidden;background:var(--gold);color:var(--deep)}
+.main div:first-child{display:grid;grid-template-columns:1fr 1fr;direction:ltr;gap:3px}
+.main img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 30%}
+.main div:last-child{padding:16px 18px 18px}
+.main strong{display:block;font:400 25px/1.2 "Secular One",Assistant,Arial,sans-serif}
+#links a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;margin-top:12px;padding:12px 18px;border-radius:14px;background:var(--mid);font-weight:700;font-size:19px}
+#links a:hover{background:#1b5361}
+#links a::after{content:"";width:10px;height:10px;border:solid var(--gold);border-width:0 0 3px 3px;transform:rotate(45deg);flex:none}
+</style>
+</head>
+<body>
+<main>
+<header><img src="avatar.jpg" width="104" height="104" alt="שמעון כהן"><h1>שמעון כהן</h1><p>אנשים.צילום.סיפור.</p></header>
+<a class="main" href="../presets/?from=instagram">
+  <div><img src="../presets/pool-before.jpg" alt="פורטרט לפני הפריסט"><img src="../presets/pool-after.jpg" alt="אותו פורטרט אחרי הפריסט"></div>
+  <div><strong>12 הפריסטים שלי ללייטרום</strong><p id="offer">עם LUT לווידאו והוראות בעברית</p></div>
+</a>
+<nav id="links" aria-label="קישורים"></nav>
+</main>
+<script>
+{
+  // Add or change links here: [text, address]
+  const LINKS = [];
+  const nav = document.getElementById("links");
+  for (const [text, href] of LINKS) {
+    const a = document.createElement("a");
+    a.textContent = text;
+    a.href = href;
+    nav.append(a);
+  }
+  // Same end time as the discount code in Gumroad.
+  if (Date.now() < Date.parse("2027-01-04T19:28:00Z")) document.getElementById("offer").textContent = "מבצע השקה עד 4.1: 15$ במקום 19$";
+}
+</script>
+</body>
+</html>
